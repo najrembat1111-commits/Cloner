@@ -11,58 +11,68 @@ sg.Parent = pGui
 sg.ResetOnSpawn = false
 sg.DisplayOrder = 1000 
 
--- 2. Create the Button
+-- 2. Create the Button (Exact Style & Position)
 local btn = Instance.new("TextButton")
 btn.Name = "AutoSwapBtn"
 btn.Parent = sg
-
--- Positioning (Kept your preferred coordinates)
 btn.AnchorPoint = Vector2.new(0.5, 0.5)
 btn.Position = UDim2.new(0.91, 0, 0.18, 0) 
 btn.Size = UDim2.new(0, 85, 0, 32)
-
--- Visuals: Clean & Sharp
 btn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-btn.TextColor3 = Color3.fromRGB(245, 245, 245) -- Back to soft white
-btn.Text = "Cloner"
-btn.Font = Enum.Font.SourceSansBold -- Exact font from the "Unlock" button
-btn.TextSize = 18 -- Clean size that won't look "thick"
-btn.TextScaled = false -- Disabled to prevent blurriness
-btn.TextStrokeTransparency = 1 -- Removed the "highlighted" look
+btn.TextColor3 = Color3.fromRGB(245, 245, 245)
+btn.Text = "SWAP" 
+btn.Font = Enum.Font.SourceSansBold 
+btn.TextSize = 18 
+btn.TextStrokeTransparency = 1 
 
--- Shape & Border
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = btn
 
 local stroke = Instance.new("UIStroke")
 stroke.Color = Color3.fromRGB(255, 255, 255)
-stroke.Thickness = 1.5 -- Thinner border to match game UI better
+stroke.Thickness = 1.5 
 stroke.Parent = btn
 
--- 3. The Instant Swap Logic
+-- 3. The Logic (Stays Active, Clears Visual Clicks)
+local isSwapping = false
+
 local function DoInstantSwap()
+    if isSwapping then return end 
+    isSwapping = true
+    
     local char = player.Character
-    if not char then return end
+    local tool = player.Backpack:FindFirstChild("Quantum Cloner") or (char and char:FindFirstChild("Quantum Cloner"))
     
-    local tool = player.Backpack:FindFirstChild("Quantum Cloner") or char:FindFirstChild("Quantum Cloner")
-    
-    if tool then
+    if tool and char and char:FindFirstChild("Humanoid") then
+        -- Equip
         char.Humanoid:EquipTool(tool)
-        RunService.RenderStepped:Wait() 
+        task.wait(0.03) 
         
         local x = workspace.CurrentCamera.ViewportSize.X
         local y = workspace.CurrentCamera.ViewportSize.Y
 
-        -- Click 1: Center
+        -- Click 1: Open Menu (Fixed to prevent stuck visual)
         VirtualInputManager:SendMouseButtonEvent(x/2, y/2, 0, true, game, 1)
+        task.wait(0.01) -- Essential to clear the visual indicator
         VirtualInputManager:SendMouseButtonEvent(x/2, y/2, 0, false, game, 1)
         
-        -- Click 2: Change with Clone
-        task.wait(0.04)
-        VirtualInputManager:SendMouseButtonEvent(x * 0.54, y * 0.72, 0, true, game, 1)
-        VirtualInputManager:SendMouseButtonEvent(x * 0.54, y * 0.72, 0, false, game, 1)
+        -- Wait for Menu animation
+        task.wait(0.08) 
+        
+        -- Click 2: Change with Clone (Fixed to prevent stuck visual)
+        local clickX, clickY = x * 0.54, y * 0.72
+        VirtualInputManager:SendMouseButtonEvent(clickX, clickY, 0, true, game, 1)
+        task.wait(0.01) -- Essential to clear the visual indicator
+        VirtualInputManager:SendMouseButtonEvent(clickX, clickY, 0, false, game, 1)
+        
+        -- Reset mouse position to clear any leftover hover circles
+        VirtualInputManager:SendMouseMoveEvent(0, 0, game)
     end
+    
+    -- Small cooldown before you can press it again
+    task.wait(0.1)
+    isSwapping = false
 end
 
 btn.MouseButton1Click:Connect(DoInstantSwap)
